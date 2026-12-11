@@ -1,41 +1,105 @@
-from dash import Dash, dcc, html, Input, Output, State, callback
+import base64
+import io
+
+import pandas as pd
+from dash import Dash, dcc, html, Input, Output, State, no_update
 
 app = Dash(__name__)
+server = app.server  # needed by hosts such as Render (gunicorn app:server)
 
-app.layout = html.Div(id="main-container", className="container",
-                    children=[
-                        html.Div(id='child1', className="simple_callback_parent", children=[
-                            html.H2("Change the value in the text box to see callbacks in action"),
-                            dcc.Input(id='input_comp', value='', type='text'),
-                            dcc.Input(id='input_comp2', value='', type='text')
-                            ]), 
-                        html.Div(id='child2', children=[html.P(id='output_comp'), 
-                                                        html.P(id='output_comp2')]),
-                        html.Div([
-                            html.H2("Enter text and click on the button to see how Dash State works"),
-                            dcc.Input(id='input_comp3', value='', type='text'),
-                            html.Button('Submit', id='button', style={'margin': 10}),
-                            html.P(id="output_comp3")
-                            ])
-                    ]
-                    )
+# Columns the uploaded file must contain. Edit as the charts take shape.
+REQUIRED_COLUMNS = [
+    "age", "sex", "bmi", "cholesterol", "resting_bp",
+    "hypertension", "diabetes", "family_history",
+    "smoking_status", "physical_activity", "alcohol_intake",
+    "heart_disease",
+]
 
-@app.callback(
-    Output('output_comp', 'children'),
-    Output('output_comp2', 'children'),
-    Output('output_comp3', 'children'),
-    Input('input_comp', 'value'),
-    Input('input_comp2', 'value'),
-    Input('button', 'n_clicks'),
-    State('input_comp3', 'value'),
-    prevent_initial_call=True,
-)
-def myfunc1(in_value, in_value2, n_clicks, in_value3):
-    return (
-        f"You entered: {in_value}",
-        f"Second value: {in_value2}",
-        f"You have clicked: {n_clicks} number of times and entered: {in_value3}",
+
+def chart_card(chart_id, title, graph_id=None):
+    """One titled container per chart. Put the figure inside the 'body' div."""
+    return html.Div(
+        id=chart_id, className="chart-card",
+        children=[
+            html.H3(title, id=f"{chart_id}-title", className="chart-title"),
+            html.Div(
+                id=f"{chart_id}-body", className="chart-body",
+                children=[dcc.Graph(id=graph_id)] if graph_id else [],
+            ),
+        ],
     )
 
-if __name__ == '__main__':
+
+app.layout = html.Div(
+    id="main-container", className="container",
+    children=[
+        # ---- Header -------------------------------------------------------
+        html.Div(id="header", children=[
+            html.H1("Heart Disease Risk Dashboard"),
+            html.P("Upload a patient CSV to build the four linked charts.",
+                   id="subtitle"),
+        ]),
+
+        # ---- Upload -------------------------------------------------------
+        html.Div(id="upload-section", children=[
+            dcc.Upload(
+                id="upload-data",
+                children=html.Div(["Drag and drop a CSV file, or ",
+                                   html.A("select a file")]),
+                accept=".csv",
+                multiple=False,
+                style={
+                    "width": "100%", "height": "70px", "lineHeight": "70px",
+                    "borderWidth": "1px", "borderStyle": "dashed",
+                    "borderRadius": "6px", "textAlign": "center",
+                },
+            ),
+            html.P(id="upload-status"),
+        ]),
+
+        # Parsed data lives here so every chart callback can read it.
+        # Fine for a template; for a 100k-row file consider server-side caching.
+        dcc.Store(id="data-store"),
+
+        # ---- Global controls (placeholder) --------------------------------
+        html.Div(id="controls", children=[]),
+
+        # ---- Charts -------------------------------------------------------
+        html.Div(id="charts-grid", className="charts-grid", children=[
+            chart_card("chart1", "Chart 1: BMI vs. cholesterol", "chart1-graph"),
+            chart_card("chart2", "Chart 2: Age distribution", "chart2-graph"),
+            chart_card("chart3", "Chart 3: Correlation heatmap", "chart3-graph"),
+            # Chart 4 is the custom D3/React component, so no dcc.Graph here.
+            chart_card("chart4", "Chart 4: Risk factor gaps (custom)"),
+        ]),
+    ],
+)
+
+
+@app.callback(
+    Output("data-store", "data"),
+    Output("upload-status", "children"),
+    Input("upload-data", "contents"),
+    State("upload-data", "filename"),
+    prevent_initial_call=True,
+)
+def load_upload(contents, filename):
+    """Parse the uploaded CSV, check its columns, and store it as JSON."""
+    if contents is None:
+        return no_update, no_update
+    try:
+        _, encoded = contents.split(",", 1)
+        df = pd.read_csv(io.StringIO(base64.b64decode(encoded).decode("utf-8")))
+    except Exception:
+        return None, "Could not read that file. Please upload a valid CSV."
+
+    missing = [c for c in REQUIRED_COLUMNS if c not in df.columns]
+    if missing:
+        return None, f"Missing required columns: {', '.join(missing)}"
+
+    return (df.to_json(orient="split"),
+            f"Loaded {filename}: {len(df):,} rows, {len(df.columns)} columns.")
+
+
+if __name__ == "__main__":
     app.run(debug=True)
