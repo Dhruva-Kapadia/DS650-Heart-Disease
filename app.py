@@ -7,6 +7,7 @@ import pandas as pd
 import plotly.graph_objects as go
 import plotly.io as pio
 from dash import Dash, dcc, html, Input, Output, State, no_update
+from risk_chart import risk_panel, register_risk
 
 app = Dash(__name__)
 server = app.server  # needed by hosts such as Render (gunicorn app:server)
@@ -108,7 +109,7 @@ def chart_card(chart_id, eyebrow, graph_id=None, hint=None, wide=False,
                                      config={"displaylogo": False,
                                              "modeBarButtonsToRemove": ["lasso2d", "select2d"]},
                                      style={"height": f"{CHART_HEIGHT}px"})]
-                          if graph_id else []),
+                          if graph_id else (risk_panel() if chart_id == "chart4" else [])),
             ),
         ],
     )
@@ -154,7 +155,7 @@ app.layout = html.Div(id="page", children=[
                        hint="Linked to Chart 3"),
             chart_card("chart2", "Chart 2 \u00b7 Age distribution", "chart2-graph",
                        placeholder="Chart 2 is not built yet"),
-            # Chart 4 is the custom D3/React component, so no dcc.Graph here.
+            # Chart 4 is the custom SVG/React component, so no dcc.Graph here.
             chart_card("chart4", "Chart 4 · Risk factor gaps (custom)"),
         ]),
     ]),
@@ -339,6 +340,10 @@ def update_scatter(data_json, click_data):
         height=CHART_HEIGHT,
     )
     return fig
+
+
+# Register Chart 4 callbacks
+register_risk(app, parse_store)
 
 
 if __name__ == "__main__":
