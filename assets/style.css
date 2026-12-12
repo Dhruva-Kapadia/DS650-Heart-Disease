@@ -1,30 +1,215 @@
+/* ===== Heart Disease Risk Dashboard ===================================== */
+
+:root {
+    --bg: #f5f7fa;
+    --card: #ffffff;
+    --ink: #101828;
+    --ink-2: #344054;
+    --muted: #667085;
+    --border: #e4e7ec;
+    --topbar: #0f2742;
+    --accent: #2a78d6;      /* no heart disease */
+    --accent-2: #d9541e;    /* heart disease */
+    --radius: 12px;
+    --shadow: 0 1px 2px rgba(16, 24, 40, 0.06), 0 1px 3px rgba(16, 24, 40, 0.08);
+    --page-max: 1680px;
+}
+
+* { box-sizing: border-box; }
+
+body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: "Segoe UI", -apple-system, BlinkMacSystemFont, Roboto, "Helvetica Neue", Arial, sans-serif;
+    line-height: 1.45;
+    -webkit-font-smoothing: antialiased;
+}
+
+/* ---- Top bar ----------------------------------------------------------- */
+#topbar {
+    background: var(--topbar);
+    color: #fff;
+}
+.topbar-inner {
+    max-width: var(--page-max);
+    margin: 0 auto;
+    padding: 22px 32px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 24px;
+    flex-wrap: wrap;
+}
+#header h1 {
+    margin: 0 0 4px;
+    font-size: 24px;
+    font-weight: 650;
+    letter-spacing: -0.01em;
+}
+#subtitle {
+    margin: 0;
+    color: #b9c7d8;
+    font-size: 15px;
+}
+
+/* ---- Upload (compact, in the top bar) ---------------------------------- */
+#upload-section {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 6px;
+}
+.upload-box {
+    padding: 10px 18px;
+    border: 1.5px dashed rgba(255, 255, 255, 0.45);
+    border-radius: 8px;
+    color: #fff;
+    font-weight: 600;
+    font-size: 14px;
+    cursor: pointer;
+    transition: background 0.15s, border-color 0.15s;
+    white-space: nowrap;
+}
+.upload-box:hover {
+    background: rgba(255, 255, 255, 0.08);
+    border-color: #fff;
+}
+.upload-icon { margin-right: 8px; }
+.upload-sub  { font-weight: 400; color: #b9c7d8; }
+#upload-status {
+    margin: 0;
+    font-size: 13px;
+    color: #b9c7d8;
+}
+#upload-status:empty { display: none; }
+
+/* ---- Page body --------------------------------------------------------- */
 #main-container {
-    background-color: rgb(40, 146, 188);
+    width: 100%;
+    max-width: var(--page-max);
+    margin: 0 auto;
+    padding: 24px 32px 56px;
     display: flex;
     flex-direction: column;
-    padding: 20px;
-    margin: 5px;
-    border-radius: 5px;
-    width: 300px;
+    gap: 20px;
+}
+
+/* ---- Summary tiles ----------------------------------------------------- */
+.kpi-row {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 20px;
+}
+.kpi {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    padding: 16px 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+.kpi-label {
+    font-size: 13px;
+    color: var(--muted);
+}
+.kpi-value {
+    font-size: 30px;
+    font-weight: 650;
+    color: var(--ink);
+    font-variant-numeric: tabular-nums;
+    line-height: 1.2;
+}
+.kpi-note {
+    font-size: 13px;
+    color: var(--muted);
+    min-height: 1.2em;
+}
+
+/* ---- Global controls (filled in later) --------------------------------- */
+#controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px 24px;
+    align-items: flex-end;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 14px 20px;
+}
+#controls:empty { display: none; }
+
+/* ---- Chart grid: 2 x 2 on wide screens, 1 column on narrow ones -------- */
+.charts-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px;
+}
+.chart-card--wide { grid-column: 1 / -1; }
+
+.chart-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    padding: 14px 20px 8px;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;            /* lets Plotly shrink inside the grid */
+}
+.chart-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding-bottom: 10px;
+    margin-bottom: 4px;
+    border-bottom: 1px solid var(--border);
+}
+.chart-eyebrow {
+    font-size: 12px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--muted);
+}
+.chart-hint {
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--accent);
+    background: #eaf2fc;
+    border-radius: 999px;
+    padding: 3px 10px;
+    white-space: nowrap;
+}
+.chart-body {
+    flex: 1;
+    min-height: 460px;
+}
+.chart-body .dash-graph { width: 100%; }
+
+/* Placeholder for the custom D3 chart until it exists. */
+#chart4-body:empty::before {
+    content: "Custom D3 chart goes here";
+    display: flex;
+    align-items: center;
     justify-content: center;
+    height: 440px;
+    margin-top: 12px;
+    color: #98a2b3;
+    border: 1px dashed var(--border);
+    border-radius: 8px;
 }
-#child1 {
-    display: flex;
-    flex-direction: column;
-    background-color: rgb(255, 255, 255);
-    padding: 20px;
-    margin: 5px;
-    border-radius: 5px;
-    flex: 1;
-    justify-content: space-between;
+
+/* ---- Responsive -------------------------------------------------------- */
+@media (max-width: 1100px) {
+    .charts-grid { grid-template-columns: 1fr; }
+    .kpi-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
-#child2 {
-    display: flex;
-    flex-direction: column;
-    background-color: rgb(255, 255, 255);
-    padding: 20px;
-    margin: 5px;
-    border-radius: 5px;
-    flex: 1;
-    justify-content: space-between;
+@media (max-width: 700px) {
+    .topbar-inner, #main-container { padding-left: 16px; padding-right: 16px; }
+    #upload-section { align-items: flex-start; }
+    .kpi-row { grid-template-columns: 1fr; }
 }
