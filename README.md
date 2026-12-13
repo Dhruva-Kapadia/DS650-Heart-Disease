@@ -57,8 +57,14 @@ python app.py
 **Dana Pinadella:** Created the custom dumbbell chart comparing risk
 factor percentages between individuals with and without heart disease.
 Implemented the filtering, sorting, and hover interactions, integrated
-Chart 4 into the dashboard, and wrote the README. (not done yet)
+Chart 2 into the dashboard, and wrote the README.
 
-**Dhruva Kapadia:**
+**Dhruva Kapadia:** Implemented page layout, correlation heatmap
+and the grouped scatter plot linked with it (Chart 3 and 4). Implemented
+correlation derivation, dash callbacks for hover, click, and tooltip
+interactions, and integrated chart into the dashboard.
 
-**David So:**
+**David So:** Implemented age line plot, custom box plot and stacked
+barchart (Chart 1) to compare prevalance of risk factors between heart
+disease groups. Implemented dropdown filtering, hover interaction and
+handled project deployment.
