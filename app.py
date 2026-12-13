@@ -34,12 +34,13 @@ UNITS = {
     "cholesterol": "Total cholesterol (mg/dL)",
     "age": "Age (years)",
     "resting_bp": "Resting BP (mmHg)",
+    "st_depression": "ST depression (mm)",
 }
 
 CHART_HEIGHT = 460  # px; every chart gets a fixed height so none collapse
 
 # Chart 4 shows this pair until the user clicks a heatmap cell.
-DEFAULT_PAIR = ("bmi", "cholesterol")
+DEFAULT_PAIR = ("age", "st_depression")
 
 # Columns the uploaded file must contain. Edit as the charts take shape.
 REQUIRED_COLUMNS = list(HEATMAP_LABELS) + [
@@ -430,7 +431,7 @@ def update_heatmap(data_json, click_data):
 
 
 # ---------------------------------------------------------------------------
-# Chart 4: scatter of the pair chosen in Chart 3 (default BMI vs. cholesterol).
+# Chart 4: scatter of the pair chosen in Chart 3 (default age vs. ST depression).
 # ---------------------------------------------------------------------------
 @app.callback(
     Output("chart4-graph", "figure"),

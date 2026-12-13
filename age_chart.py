@@ -1,4 +1,4 @@
-"""Chart 1: Age distribution & risk factor stacked comparison."""
+"""Chart 1: Age distribution (box plot or line plot, switched by a toggle) & risk factor stacked comparison."""
 
 import numpy as np
 import pandas as pd
@@ -67,6 +67,21 @@ def age_panel():
                                 value="All",
                                 id="age-sex",
                                 clearable=False,
+                            ),
+                        ]
+                    ),
+                    html.Label(
+                        [
+                            "Age view",
+                            dcc.RadioItems(
+                                options=[
+                                    {"label": "Box plot", "value": "box"},
+                                    {"label": "Line plot", "value": "line"},
+                                ],
+                                value="box",
+                                id="age-view",
+                                inline=True,
+                                className="age-view-toggle",
                             ),
                         ]
                     ),
@@ -170,9 +185,57 @@ def _significance_summary(no_ages, yes_ages):
     return "Small difference in median ages", None
 
 
-def summarize_age(df, factor_label, sex, point_mode):
+def _is_capped(counts, end, neighbor):
+    """An end age counts as capped when it holds far more patients than the age
+    next to it (29 and 80 in the course dataset hold everyone younger/older)."""
+    return bool(counts.get(end, 0) > 1.5 * max(1, counts.get(neighbor, 0)))
+
+
+def _age_counts(df, disease):
+    """Patients per single year of age, split by heart disease status."""
+    ages = pd.to_numeric(df["age"], errors="coerce").round()
+    ok = ages.notna() & disease.isin([0, 1])
+    if not ok.any():
+        return None
+    table = pd.crosstab(ages[ok].astype(int), disease[ok].astype(int))
+    for col in (0, 1):
+        if col not in table.columns:
+            table[col] = 0
+    table = table.sort_index()
+    totals = table[0] + table[1]
+    ages_list = table.index.tolist()
+
+    # Ages 29 and 80 pool everyone younger/older, so their counts spike.
+    # Leave any such capped end out of the line plot.
+    keep = list(ages_list)
+    if len(keep) > 2 and _is_capped(totals, keep[0], keep[1]):
+        keep = keep[1:]
+    if len(keep) > 2 and _is_capped(totals, keep[-1], keep[-2]):
+        keep = keep[:-1]
+
+    points = [
+        {"age": int(a), "no": int(table.at[a, 0]), "yes": int(table.at[a, 1])}
+        for a in keep
+    ]
+
+    # Takeaway: the age from which heart disease cases outnumber the rest.
+    behind = [pt["age"] for pt in points if pt["yes"] <= pt["no"]]
+    ahead = [pt["age"] for pt in points if pt["yes"] > pt["no"]]
+    if not ahead:
+        title = "Fewer patients with heart disease than without at every age"
+    elif not behind:
+        title = "More patients with heart disease than without at every age"
+    else:
+        title = f"Distribution of patients by age (heart disease cases vs. non-cases)"
+
+    return {"points": points, "title": title}
+
+
+def summarize_age(df, factor_label, sex, point_mode, view="box"):
     if point_mode not in ("outliers", "false"):
         point_mode = "outliers"
+    if view not in ("box", "line"):
+        view = "box"
 
     if sex != "All":
         df = df[df["sex"].astype(str).str.strip().str.lower() == sex.lower()]
@@ -229,7 +292,11 @@ def summarize_age(df, factor_label, sex, point_mode):
     ]
 
     sig_title, p_val = _significance_summary(no_ages, yes_ages)
-    headline = f"{sig_title} · {chosen_label}"
+    line = _age_counts(df, disease)
+    if view == "line" and line:
+        headline = f"{line['title']} · {chosen_label}"
+    else:
+        headline = f"{sig_title} · {chosen_label}"
 
     payload = {
         "factorLabel": chosen_label,
@@ -244,6 +311,12 @@ def summarize_age(df, factor_label, sex, point_mode):
         "boxYLabel": "Age",
         "pValue": p_val,
         "boxes": box_groups,
+        "view": view,
+        "lineTitle": line["title"] if line else "Patients by age",
+        "lineHeader": "Patients at each age",
+        "lineYLabel": "Number of patients",
+        "lineXLabel": "Age (years)",
+        "linePoints": line["points"] if line else [],
     }
     return headline, payload
 
@@ -252,12 +325,19 @@ def register_age(app, parse_store):
     @app.callback(
         Output("age-title", "children"),
         Output("age-viz", "payload"),
+        Output("age-points", "disabled"),
         Input("data-store", "data"),
         Input("age-factor", "value"),
         Input("age-sex", "value"),
         Input("age-points", "value"),
+        Input("age-view", "value"),
     )
-    def update_age(data, factor_label, sex, point_mode):
+    def update_age(data, factor_label, sex, point_mode, view):
+        # "Age points" only applies to the box plot, so grey it out in line view.
+        points_off = view == "line"
         if not data:
-            return "Upload a CSV to compare age and risk factors", {}
-        return summarize_age(parse_store(data), factor_label, sex, point_mode)
+            return "Upload a CSV to compare age and risk factors", {}, points_off
+        headline, payload = summarize_age(
+            parse_store(data), factor_label, sex, point_mode, view
+        )
+        return headline, payload, points_off
