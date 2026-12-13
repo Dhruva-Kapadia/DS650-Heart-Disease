@@ -61,4 +61,8 @@ Chart 4 into the dashboard, and wrote the README. (not done yet)
 
 **Dhruva Kapadia:**
 
-**David So:**
+**David So:** Created Chart 1 consisting of a stacked bar chart and box-whisker plot
+with dropdown filtering to visualize differences in the proportion of patients with or
+without heart disease that have underlying risk factors as well as patient sex. The box
+and whisker plot aims to show a statistically significant age gap between people with and
+without heart disease.
