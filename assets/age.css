@@ -15,7 +15,7 @@
 /* ---- Controls ---------------------------------------------------------- */
 .age-controls {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 10px;
     font-size: 13px;
     color: #344054;
@@ -28,6 +28,72 @@
 
 .age-controls .dash-dropdown {
     margin-top: 4px;
+}
+
+/* ---- Age view toggle (box / line) --------------------------------------
+   Targets the <label> and radio <input> directly, so it works with the
+   DOM of both Dash 2/3 and Dash 4 RadioItems. */
+.age-view-toggle {
+    display: flex;
+    box-sizing: border-box;
+    height: 34px;
+    margin-top: 4px;
+    padding: 2px;
+    gap: 3px;
+    border: 1px solid #d0d5dd;
+    border-radius: 8px;
+    background: #f2f4f7;
+}
+
+.age-view-toggle > label {
+    flex: 1 1 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0;
+    padding: 0 8px;
+    border-radius: 6px;
+    white-space: nowrap;
+    color: #475467;
+    cursor: pointer;
+    user-select: none;
+    transition: background 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.age-view-toggle input[type="radio"] {
+    position: absolute;
+    opacity: 0;
+    width: 0;
+    height: 0;
+    margin: 0;
+    pointer-events: none;
+}
+
+.age-view-toggle > label * {
+    color: inherit;
+    font-weight: inherit;
+}
+
+/* The #age-view id outranks Dash 4's own hover/focus colour on options. */
+#age-view > label,
+#age-view > label:focus-within {
+    color: #475467;
+}
+
+#age-view > label:hover {
+    color: #101828;
+}
+
+#age-view > label:has(input:checked) {
+    background: #ffffff;
+    color: #101828;
+    font-weight: 600;
+    box-shadow: 0 1px 2px rgba(16, 24, 40, 0.14);
+}
+
+#age-view > label:has(input:focus-visible) {
+    outline: 2px solid #2a78d6;
+    outline-offset: 1px;
 }
 
 /* ---- Dual chart layout ------------------------------------------------- */
@@ -191,7 +257,52 @@
     font-size: 14px;
 }
 
+/* ---- Line plot (Age view = Line plot) ---------------------------------- */
+.age-line {
+    fill: none;
+    stroke-width: 2;
+    stroke-linejoin: round;
+    stroke-linecap: round;
+}
+
+.age-line--no { stroke: #2a78d6; }
+.age-line--yes { stroke: #d9541e; }
+
+.age-dot {
+    stroke-width: 1;
+}
+
+.age-hit {
+    fill: transparent;
+    cursor: pointer;
+    outline: none;
+}
+
+.age-tip-box {
+    fill: #ffffff;
+    stroke: #d0d5dd;
+    stroke-width: 1;
+}
+
+.age-tip-text {
+    font-size: 10px;
+    fill: #101828;
+    font-variant-numeric: tabular-nums;
+}
+
+.age-swatch--line {
+    width: 14px;
+    height: 3px;
+    border-radius: 2px;
+}
+
 /* ---- Responsive -------------------------------------------------------- */
+@container (max-width: 760px) {
+    .age-controls {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
 @container (max-width: 560px) {
     .age-controls {
         grid-template-columns: 1fr;

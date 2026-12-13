@@ -1,8 +1,17 @@
-// Dash supplies React. Renders the 100% stacked risk bar and age box plot in SVG.
+// Dash supplies React. Renders the 100% stacked risk bar and, on the right,
+// either the age box plot or the count-by-age line plot (Age view toggle).
 window.age_chart = {
   AgeDistribution: function AgeDistribution({ id, payload }) {
     const h = React.createElement;
     const [focusInfo, setFocusInfo] = React.useState(null);
+    const [tip, setTip] = React.useState(null); // hovered point in the line plot
+    const view = payload && payload.view === "line" ? "line" : "box";
+
+    // Clear hover text when switching between box and line view.
+    React.useEffect(() => {
+      setFocusInfo(null);
+      setTip(null);
+    }, [view]);
 
     if (!payload || !Array.isArray(payload.stacked) || !Array.isArray(payload.boxes)) {
       return h("div", { id, className: "age-empty" }, "Upload a CSV to see this chart");
@@ -25,6 +34,13 @@ window.age_chart = {
           parts.push(
             `Median age — No HD: ${b0.median.toFixed(1)} yrs (IQR ${b0.q1.toFixed(0)}–${b0.q3.toFixed(0)}) · Yes HD: ${b1.median.toFixed(1)} yrs (IQR ${b1.q1.toFixed(0)}–${b1.q3.toFixed(0)})`
           );
+        }
+        if (view === "line" && Array.isArray(payload.linePoints) && payload.linePoints.length) {
+          const peak = key =>
+            payload.linePoints.reduce((a, b) => (b[key] > a[key] ? b : a));
+          const pn = peak("no");
+          const py = peak("yes");
+          return `Most common age — No HD: ${pn.age} (${pn.no.toLocaleString()} patients) · Yes HD: ${py.age} (${py.yes.toLocaleString()} patients)`;
         }
         return parts.join("  |  ");
       })();
@@ -336,6 +352,178 @@ window.age_chart = {
       })
     );
 
+    // ---- Right SVG (alternative): count-by-age line plot -------------------
+    const pts = Array.isArray(payload.linePoints) ? payload.linePoints : [];
+    const lnW = 310;
+    const lnH = 330;
+    const lnM = { top: 22, right: 16, bottom: 42, left: 52 };
+    const lnPlotW = lnW - lnM.left - lnM.right;
+    const lnPlotH = lnH - lnM.top - lnM.bottom;
+
+    const ageMin = pts.length ? pts[0].age : 0;
+    const ageMax = pts.length ? pts[pts.length - 1].age : 1;
+    const countMax = pts.length ? Math.max(...pts.map(p => Math.max(p.no, p.yes))) : 1;
+
+    // "Nice" y-axis step so ticks land on round numbers.
+    const rawStep = countMax / 7;
+    const mag = Math.pow(10, Math.floor(Math.log10(Math.max(1, rawStep))));
+    const yStep = [1, 2, 2.5, 5, 10].map(m => m * mag).find(v => v >= rawStep) || mag * 10;
+    const yTop = Math.max(yStep, Math.ceil(countMax / yStep) * yStep);
+
+    const lnX = a => lnM.left + lnPlotW * ((a - ageMin) / Math.max(1, ageMax - ageMin));
+    const lnY = v => lnM.top + lnPlotH * (1 - v / yTop);
+
+    const yTicks = [];
+    for (let t = 0; t <= yTop + 1e-9; t += yStep) yTicks.push(t);
+    const xTicks = [];
+    for (let t = Math.ceil(ageMin / 10) * 10; t <= ageMax; t += 10) xTicks.push(t);
+
+    const series = [
+      { key: "no", label: "No heart disease", cls: "age-line--no", color: "#2a78d6" },
+      { key: "yes", label: "Heart disease", cls: "age-line--yes", color: "#d9541e" }
+    ];
+
+    const tipEl = (() => {
+      if (!tip) return null;
+      const tw = 132;
+      const th = 30;
+      let tx = tip.x + 8;
+      if (tx + tw > lnW - 2) tx = tip.x - tw - 8;
+      let ty = tip.y - th - 6;
+      if (ty < 2) ty = tip.y + 8;
+      return h(
+        "g",
+        { key: "tip", pointerEvents: "none" },
+        h("rect", { x: tx, y: ty, width: tw, height: th, rx: 4, className: "age-tip-box" }),
+        h("text", { x: tx + 7, y: ty + 12, className: "age-tip-text", fontWeight: 600 }, tip.line1),
+        h("text", { x: tx + 7, y: ty + 24, className: "age-tip-text" }, tip.line2)
+      );
+    })();
+
+    const lineSvg = h(
+      "svg",
+      {
+        className: "age-svg",
+        viewBox: `0 0 ${lnW} ${lnH}`,
+        role: "img",
+        "aria-label": payload.lineTitle || "Patients by age",
+        onMouseLeave: () => setTip(null)
+      },
+      // Horizontal gridlines & count ticks
+      ...yTicks.map(t =>
+        h(
+          "g",
+          { key: `cnt-${t}` },
+          h("line", { x1: lnM.left, x2: lnW - lnM.right, y1: lnY(t), y2: lnY(t), className: "age-gridline" }),
+          h(
+            "text",
+            { x: lnM.left - 8, y: lnY(t) + 3.5, textAnchor: "end", className: "age-tick-label" },
+            t.toLocaleString()
+          )
+        )
+      ),
+      // Age ticks along the bottom
+      ...xTicks.map(t =>
+        h(
+          "text",
+          { key: `ax-${t}`, x: lnX(t), y: lnH - lnM.bottom + 14, textAnchor: "middle", className: "age-tick-label" },
+          String(t)
+        )
+      ),
+      // Axis titles
+      h(
+        "text",
+        {
+          x: 12,
+          y: lnM.top + lnPlotH / 2,
+          textAnchor: "middle",
+          transform: `rotate(-90, 12, ${lnM.top + lnPlotH / 2})`,
+          className: "age-axis-title"
+        },
+        payload.lineYLabel || "Number of patients"
+      ),
+      h(
+        "text",
+        { x: lnM.left + lnPlotW / 2, y: lnH - 8, textAnchor: "middle", className: "age-axis-title" },
+        payload.lineXLabel || "Age (years)"
+      ),
+      // One 2px line per group
+      ...series.map(sr =>
+        h("polyline", {
+          key: `line-${sr.key}`,
+          points: pts.map(p => `${lnX(p.age)},${lnY(p[sr.key])}`).join(" "),
+          className: `age-line ${sr.cls}`
+        })
+      ),
+      // One dot per age
+      ...series.flatMap(sr =>
+        pts.map(p =>
+          h("circle", {
+            key: `dot-${sr.key}-${p.age}`,
+            cx: lnX(p.age),
+            cy: lnY(p[sr.key]),
+            r: 2.4,
+            className: "age-dot",
+            style: { fill: sr.color, stroke: "#ffffff" }
+          })
+        )
+      ),
+      // Larger invisible hit targets carry the per-point tooltip
+      ...series.flatMap(sr =>
+        pts.map(p => {
+          const cx = lnX(p.age);
+          const cy = lnY(p[sr.key]);
+          const ageText = `Age ${p.age}`;
+          const line2 = `${sr.label}: ${p[sr.key].toLocaleString()}`;
+          const show = () => {
+            setTip({ x: cx, y: cy, line1: ageText, line2 });
+            setFocusInfo(`${ageText} — ${line2} patients`);
+          };
+          return h("circle", {
+            key: `hit-${sr.key}-${p.age}`,
+            cx,
+            cy,
+            r: 6,
+            className: "age-hit",
+            tabIndex: 0,
+            onMouseEnter: show,
+            onFocus: show,
+            onClick: show
+          });
+        })
+      ),
+      tipEl
+    );
+
+    const rightPanel =
+      view === "line"
+        ? h(
+            "div",
+            { className: "age-subpanel" },
+            h("div", { className: "age-subpanel-title" }, payload.lineTitle),
+            h("div", { className: "age-subpanel-colhead" }, payload.lineHeader),
+            lineSvg,
+            h(
+              "div",
+              { className: "age-legend" },
+              ...series.map(sr =>
+                h(
+                  "span",
+                  { key: `lg-${sr.key}`, className: "age-legend-item" },
+                  h("span", { className: "age-swatch age-swatch--line", style: { background: sr.color } }),
+                  sr.label
+                )
+              )
+            )
+          )
+        : h(
+            "div",
+            { className: "age-subpanel" },
+            h("div", { className: "age-subpanel-title" }, payload.boxTitle),
+            h("div", { className: "age-subpanel-colhead" }, payload.boxHeader),
+            boxSvg
+          );
+
     return h(
       "div",
       { id, className: "age-viz-wrap" },
@@ -370,14 +558,8 @@ window.age_chart = {
             )
           )
         ),
-        // Right sub-panel: Box plot
-        h(
-          "div",
-          { className: "age-subpanel" },
-          h("div", { className: "age-subpanel-title" }, payload.boxTitle),
-          h("div", { className: "age-subpanel-colhead" }, payload.boxHeader),
-          boxSvg
-        )
+        // Right sub-panel: box plot or line plot, chosen by the Age view toggle
+        rightPanel
       ),
       h("div", { className: "age-detail", "aria-live": "polite" }, activeDetail)
     );
