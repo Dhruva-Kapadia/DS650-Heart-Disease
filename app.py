@@ -32,7 +32,7 @@ UNITS = {"bmi": "BMI (kg/m²)", "cholesterol": "Total cholesterol (mg/dL)",
 
 CHART_HEIGHT = 460  # px; every chart gets a fixed height so none collapse
 
-# Chart 1 shows this pair until the user clicks a heatmap cell.
+# Chart 4 shows this pair until the user clicks a heatmap cell.
 DEFAULT_PAIR = ("bmi", "cholesterol")
 
 # Columns the uploaded file must contain. Edit as the charts take shape.
@@ -109,7 +109,7 @@ def chart_card(chart_id, eyebrow, graph_id=None, hint=None, wide=False,
                                      config={"displaylogo": False,
                                              "modeBarButtonsToRemove": ["lasso2d", "select2d"]},
                                      style={"height": f"{CHART_HEIGHT}px"})]
-                          if graph_id else (risk_panel() if chart_id == "chart4" else [])),
+                          if graph_id else (risk_panel() if chart_id == "chart2" else [])),
             ),
         ],
     )
@@ -147,16 +147,17 @@ app.layout = html.Div(id="page", children=[
         # ---- Global controls (placeholder) --------------------------------
         html.Div(id="controls", children=[]),
 
-        # ---- Charts: the linked pair sits side by side in the first row ----
+        # ---- Charts in story order. The 2 x 2 grid keeps the linked pair
+        # (Chart 3 heatmap -> Chart 4 scatter) side by side in the second row.
         html.Div(id="charts-grid", className="charts-grid", children=[
+            chart_card("chart1", "Chart 1 · Age distribution", "chart1-graph",
+                       placeholder="Chart 1 is not built yet"),
+            # Chart 2 is the custom SVG/React component, so no dcc.Graph here.
+            chart_card("chart2", "Chart 2 · Risk factor gaps (custom)"),
             chart_card("chart3", "Chart 3 · Correlations", "chart3-graph",
-                       hint="Click a cell to update Chart 1 →"),
-            chart_card("chart1", "Chart 1 · Relationship", "chart1-graph",
+                       hint="Click a cell to update Chart 4 →"),
+            chart_card("chart4", "Chart 4 · Relationship", "chart4-graph",
                        hint="Linked to Chart 3"),
-            chart_card("chart2", "Chart 2 \u00b7 Age distribution", "chart2-graph",
-                       placeholder="Chart 2 is not built yet"),
-            # Chart 4 is the custom SVG/React component, so no dcc.Graph here.
-            chart_card("chart4", "Chart 4 · Risk factor gaps (custom)"),
         ]),
     ]),
 ])
@@ -234,7 +235,7 @@ def update_kpis(data_json):
 
 
 # ---------------------------------------------------------------------------
-# Chart 3: correlation heatmap. Clicking a cell selects a pair for Chart 1.
+# Chart 3: correlation heatmap. Clicking a cell selects a pair for Chart 4.
 # ---------------------------------------------------------------------------
 @app.callback(
     Output("chart3-graph", "figure"),
@@ -288,10 +289,10 @@ def update_heatmap(data_json, click_data):
 
 
 # ---------------------------------------------------------------------------
-# Chart 1: scatter of the pair chosen in Chart 3 (default BMI vs. cholesterol).
+# Chart 4: scatter of the pair chosen in Chart 3 (default BMI vs. cholesterol).
 # ---------------------------------------------------------------------------
 @app.callback(
-    Output("chart1-graph", "figure"),
+    Output("chart4-graph", "figure"),
     Input("data-store", "data"),
     Input("chart3-graph", "clickData"),
 )
@@ -342,7 +343,7 @@ def update_scatter(data_json, click_data):
     return fig
 
 
-# Register Chart 4 callbacks
+# Register Chart 2 (risk factor gaps) callbacks
 register_risk(app, parse_store)
 
 

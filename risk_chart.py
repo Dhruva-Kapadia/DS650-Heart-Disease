@@ -1,4 +1,4 @@
-"""Chart 4: Risk Factor Distribution"""
+"""Chart 2: Risk factor gaps (custom chart)"""
 
 import pandas as pd
 from dash import Input, Output, dcc, html
