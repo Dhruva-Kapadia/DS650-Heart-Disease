@@ -1,0 +1,145 @@
+/* ===== Chart 4: Risk Factor Distribution ================================ */
+
+/* ---- Chart title ------------------------------------------------------- */
+.risk-panel {
+    container-type: inline-size;
+}
+
+.risk-panel h3 {
+    font-size: 18px;
+    margin: 8px 0 14px;
+    line-height: 1.25;
+}
+
+/* ---- Dropdown controls ------------------------------------------------- */
+.risk-controls {
+    display: grid;
+    grid-template-columns: 1fr 1.3fr;
+    gap: 12px;
+    font-size: 13px;
+    color: #344054;
+}
+
+.risk-controls label {
+    min-width: 0;
+}
+
+.risk-controls .dash-dropdown {
+    margin-top: 4px;
+}
+
+/* ---- Chart layout ------------------------------------------------------ */
+.rg-line {
+    display: grid;
+    grid-template-columns: 23% 1fr 16% 13% 14%;
+    align-items: center;
+    text-align: right;
+    width: 100%;
+    font-variant-numeric: tabular-nums;
+}
+
+.rg-line > :first-child {
+    text-align: left;
+}
+
+.rg-line > :nth-child(2) {
+    width: calc(100% - 26px);
+    margin: 0 13px;
+    min-width: 0;
+}
+
+/* ---- Percentage axis --------------------------------------------------- */
+.rg-axis {
+    position: relative;
+    height: 16px;
+    font-size: 10px;
+}
+
+.rg-axis span {
+    position: absolute;
+    transform: translateX(-50%);
+}
+
+/* ---- Column headings --------------------------------------------------- */
+.rg-head {
+    margin: 20px 0 6px;
+    font-size: 12px;
+    font-weight: 600;
+    color: #475569;
+}
+
+/* ---- Risk factor rows -------------------------------------------------- */
+.rg-row {
+    background: white;
+    border: 0;
+    border-top: 1px solid #edf1f6;
+    padding: 3px 0;
+    color: #162940;
+    cursor: pointer;
+    font: inherit;
+    font-size: 14px;
+    font-variant-numeric: tabular-nums;
+}
+
+/* Highlight the selected risk factor */
+.rg-row[aria-pressed=true] {
+    background: #eef5fc;
+}
+
+/* ---- Heart disease group colors ---------------------------------------- */
+.rg-no {
+    color: #145fae;     /* without heart disease */
+}
+
+.rg-yes {
+    color: #aa410d;     /* with heart disease */
+}
+
+/* ---- Selected risk factor details -------------------------------------- */
+.rg-detail,
+.rg-note {
+    font-size: 12px;
+    color: #475569;
+    margin: 10px 0;
+}
+
+.rg-detail {
+    font-weight: 600;
+    color: #183957;
+    background: #eef5fc;
+    padding: 10px;
+    border-radius: 5px;
+}
+
+/* ---- Responsive layout ------------------------------------------------- */
+@container (max-width: 550px) {
+    .rg-row,
+    .rg-head {
+        font-size: 11px;
+    }
+
+    /* Hide alternating axis labels to prevent overlap */
+    .rg-axis span:nth-child(even) {
+        display: none;
+    }
+}
+
+@container (max-width: 410px) {
+    .rg-line {
+        grid-template-columns: 36% 25% 19% 20%;
+    }
+
+    /* Move the visualization below the percentages */
+    .rg-line > :nth-child(2) {
+        grid-row: 2;
+        grid-column: 1 / -1;
+    }
+
+    .rg-axis {
+        margin-top: 6px !important;
+    }
+
+    .rg-row svg {
+        height: 26px;
+    }
+}
